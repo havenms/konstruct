@@ -61,6 +61,13 @@ function ahk_staff_alert_dispatch($key) {
     if ($lock_time && (int)$lock_time < time() - 300) { delete_option($key . '_lock'); }
     if (!add_option($key . '_lock', time(), '', false)) { return; }
     try {
+        // The inbox bridge resolves only an exact-email contact in the fixed AHK location.
+        if (!empty($entry['email']) && function_exists('ahk_inbox_contact_link')) {
+            $contact_link = ahk_inbox_contact_link($entry['email']);
+            if ($contact_link) {
+                $entry['body'] = str_replace('https://app.gohighlevel.com/v2/location/dxXZxNmnEaDuqgVSIyxr/contacts/smart_list/All', $contact_link, $entry['body']);
+            }
+        }
         foreach (array('Tony'=>'+14125768888', 'Bill'=>'+19194149632') as $recipient=>$number) {
             if (!empty($entry['messages'][$recipient])) { continue; }
             $arguments = array('to'=>$number, 'smsBody'=>$entry['body'], 'fromPhoneNumberId'=>$config['phone_number_id'], 'idempotencyKey'=>'ahk-staff:' . $entry['event_id'] . ':' . strtolower($recipient));
@@ -98,7 +105,7 @@ function ahk_staff_alert_observe($preempt, $args, $url) {
     ksort($data);
     $identity = preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/iD', $uuid) ? $uuid . ':' . strtolower($data['email']) : $routes[$url] . ':' . wp_json_encode($data);
     $key = 'ahk_staff_alert_' . hash('sha256', $identity);
-    $entry = array('event_id'=>wp_generate_uuid4(), 'created_at'=>gmdate('c'), 'body'=>ahk_staff_alert_body($data, $routes[$url]), 'messages'=>array(), 'attempts'=>0, 'done'=>false);
+    $entry = array('event_id'=>wp_generate_uuid4(), 'email'=>strtolower($data['email']), 'created_at'=>gmdate('c'), 'body'=>ahk_staff_alert_body($data, $routes[$url]), 'messages'=>array(), 'attempts'=>0, 'done'=>false);
     if (add_option($key, $entry, '', false)) {
         wp_schedule_single_event(time()+60, 'ahk_staff_alert_dispatch', array($key));
         add_action('shutdown', function() use ($key) { ahk_staff_alert_dispatch($key); });
