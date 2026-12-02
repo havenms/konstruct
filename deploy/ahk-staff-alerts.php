@@ -108,5 +108,8 @@ function ahk_staff_alert_observe($preempt, $args, $url) {
 add_filter('pre_http_request', 'ahk_staff_alert_observe', 30, 3);
 
 add_action('wp_enqueue_scripts', function() {
-    wp_enqueue_script('ahk-staff-alert-id', content_url('mu-plugins/ahk-staff-alert-id.js'), array('jquery'), '20261202', true);
+    // This host returns 404 for MU-plugin asset URLs; use native inline enqueue.
+    wp_register_script('ahk-staff-alert-id', false, array('jquery'), '20261202', true);
+    wp_enqueue_script('ahk-staff-alert-id');
+    wp_add_inline_script('ahk-staff-alert-id', file_get_contents(__DIR__ . '/ahk-staff-alert-id.js'), 'after');
 });
