@@ -12,6 +12,7 @@ function delete_option($k) { unset($GLOBALS['options'][$k]); return true; }
 function wp_next_scheduled($a,$b) { return false; }
 function wp_schedule_single_event($a,$b,$c) { $GLOBALS['scheduled'][]=$c; return true; }
 function sanitize_textarea_field($v) { return strip_tags($v); }
+function ahk_inbox_contact_link($email) { return !empty($GLOBALS['deep_link']) && $email==='fixture@example.invalid' ? 'https://app.gohighlevel.com/v2/location/dxXZxNmnEaDuqgVSIyxr/contacts/detail/SYNTHETICCONTACT00001' : ''; }
 function is_email($v) { return filter_var($v,FILTER_VALIDATE_EMAIL); }
 function wp_json_encode($v) { return json_encode($v); }
 function wp_generate_uuid4() { return '00000000-1111-4222-8333-444444444444'; }
@@ -60,4 +61,12 @@ check($GLOBALS['calls'][0]['url']==='https://server.commsync.ai/api/mcp','Only C
 check($GLOBALS['calls'][0]['args']['redirection']===0 && $GLOBALS['calls'][0]['args']['sslverify']===true,'No credential forwarding and TLS verified');
 check($GLOBALS['calls'][0]['payload']['fromPhoneNumberId']==='SYNTHETIC_LINE','Explicit configured sender');
 check(!get_option($key.'_lock'),'Dispatch lock released');
+$GLOBALS['deep_link']=true;
+$_POST['ahk_submission_uuid']='11111111-2222-4333-8444-555555555555';
+ahk_staff_alert_observe($accepted,$args,$url);
+$keys=array_values(array_filter(array_keys($GLOBALS['options']),function($k){return preg_match('/^ahk_staff_alert_[a-f0-9]{64}$/D',$k);}));
+$second=$keys[1];ahk_staff_alert_dispatch($second);
+check(count($GLOBALS['calls'])===5,'New inquiry still sends one alert per recipient');
+check(strpos($GLOBALS['calls'][3]['payload']['smsBody'],'/contacts/detail/SYNTHETICCONTACT00001')!==false,'Verified contact deep link included');
+check(strpos($GLOBALS['calls'][3]['payload']['smsBody'],'/contacts/smart_list/All')===false,'Generic search link replaced only when resolved');
 echo "PASS: $count synthetic staff-alert assertions; no network used.\n";
